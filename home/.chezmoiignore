@@ -1,0 +1,5 @@
+{{ if ne .chezmoi.os "linux" }}
+# Omarchy (Hyprland) configs are Linux-only.
+.config/hypr
+.config/omarchy
+{{ end }}
