@@ -1,0 +1,16 @@
+[Unit]
+Description=kanata keyboard remapper (%i)
+Documentation=https://github.com/jtroo/kanata
+# Device access comes from the uaccess udev rule, which only applies once the
+# login session is active, so keep retrying instead of giving up.
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+# kanata waits 2 s for held keys to be released before grabbing the keyboard.
+ExecStart=/usr/bin/kanata --cfg %h/.config/kanata/%i.kbd
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=default.target

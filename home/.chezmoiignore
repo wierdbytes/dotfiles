@@ -2,4 +2,14 @@
 # Omarchy (Hyprland) configs are Linux-only.
 .config/hypr
 .config/omarchy
+.config/xkb
+.config/kanata
+.config/systemd
+.chezmoiscripts/linux/**
+{{ end }}
+
+{{ if ne .chezmoi.os "darwin" }}
+# macOS-only: karabiner (goku), brew packages and app setup.
+.config/karabiner.edn
+.chezmoiscripts/darwin/**
 {{ end }}

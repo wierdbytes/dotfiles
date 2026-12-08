@@ -1,0 +1,9 @@
+// Rules for the "wierd" layouts: the stock evdev rules plus an option of our
+// own. hypr/input.lua selects them with kb_rules = "wierd".
+//
+//   wierd:fkeys  F20-F24 stay plain F-keys (no mic mute or touchpad keysyms),
+//                and F23 is the M3 layer key (ISO_Level5_Shift)
+! include %S/evdev
+
+! option = symbols
+  wierd:fkeys = +wierd(fkeys)

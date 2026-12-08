@@ -70,10 +70,18 @@
 -- hl.gesture({ fingers = 3, direction = "left", action = function() hl.dispatch(hl.dsp.focus({ direction = "l" })) end })
 -- hl.gesture({ fingers = 3, direction = "right", action = function() hl.dispatch(hl.dsp.focus({ direction = "r" })) end })
 
--- Switch keyboard layouts with Caps Lock (Shift + Caps Lock types capitals lock).
+-- Keyboard layouts: the "wierd" XKB layouts in ~/.config/xkb, the Mac us/ru
+-- layouts plus the M3 symbol layer on F23 (ported from karabiner; kanata maps
+-- the MacBook's keys, see ~/.config/kanata). Caps Lock switches layouts
+-- (Shift + Caps Lock types capitals lock); both keyboards send it only from the
+-- F+G chord. wierd:fkeys keeps F20-F24 from muting the mic or turning off the
+-- touchpad.
 hl.config({
   input = {
-    kb_options = "grp:caps_toggle",
+    kb_rules = "wierd",
+    kb_layout = "wierd,wierd",
+    kb_variant = "us,ru",
+    kb_options = "grp:caps_toggle,wierd:fkeys",
     -- macOS-style (natural) touchpad scrolling.
     -- macOS-style clicking: no tap-to-click, only a real press clicks.
     -- Right click = press with two fingers (clickfinger_behavior, Omarchy default).
@@ -84,6 +92,16 @@ hl.config({
     -- Pointer speed for every mouse and touchpad (-1.0 slow .. 1.0 fast).
     sensitivity = -0.1,
   },
+})
+
+-- The WierdLily58 (ZMK): ` and ~ left of A, right Alt is plain Alt (for its
+-- Hyper), and in Russian з and х sit one key to the left.
+hl.device({
+  name = "wierdlily58-keyboard",
+  kb_rules = "wierd",
+  kb_layout = "wierd,wierd",
+  kb_variant = "us_zmk,ru_zmk",
+  kb_options = "grp:caps_toggle,wierd:fkeys",
 })
 
 -- Three-finger horizontal swipe smoothly scrolls the strip of columns on

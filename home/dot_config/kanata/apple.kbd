@@ -1,0 +1,57 @@
+;; kanata for the MacBook Air's built-in keyboard (Apple SPI Keyboard), ported
+;; from karabiner.edn. Run by systemd/user/kanata@.service as kanata@apple.
+;;
+;; The WierdLily58 (ZMK) is left alone: its firmware already has the chords and
+;; layers, and the XKB layouts in ~/.config/xkb cover the rest of both keyboards.
+;;
+;;   Caps Lock  tap: Shift+F12 (leaderkey, like the ZMK hyper key's tap),
+;;              hold: Hyper (Ctrl+Alt+Shift+Super)
+;;   right Cmd  M3, the symbol layer: sends F23, which XKB makes level 5
+;;   §          tap: §, hold: M4 navigation (i/j/k/l arrows, h/; Home/End, u/m PgUp/PgDn)
+;;   f+g        Caps Lock, the only one the OS gets: switches the layout
+;;              (grp:caps_toggle; with Shift it locks capitals)
+;;   w+f        Tab,  j+i  Enter
+
+(defcfg
+  linux-dev-names-include ("Apple SPI Keyboard")
+  linux-output-device-name "Kanata Apple Keyboard"
+  process-unmapped-keys yes
+  log-layer-changes no
+  ;; Required by defchordsv2.
+  concurrent-tap-hold yes
+  ;; Chords only fire after 100 ms without typing, like the ZMK combos, so fast
+  ;; rolls such as "ап", "ош" or "ца" stay letters.
+  chords-v2-min-idle 100
+)
+
+(defsrc
+  grv
+  caps w f g
+  h j k l ; u i m
+  rmet
+)
+
+(defalias
+  hyper (tap-hold-press 0 300 S-f12 (multi lctl lalt lsft lmet))
+  m4 (tap-hold-press 0 300 grv (layer-while-held m4))
+)
+
+(deflayer base
+  @m4
+  @hyper w f g
+  h j k l ; u i m
+  f23
+)
+
+(deflayer m4
+  _
+  _ _ _ _
+  home left down right end pgup up pgdn
+  _
+)
+
+(defchordsv2
+  (f g) caps 30 all-released (m4)
+  (w f) tab  50 all-released (m4)
+  (j i) ret  50 all-released (m4)
+)
