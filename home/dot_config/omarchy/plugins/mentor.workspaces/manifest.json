@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "mentor.workspaces",
+  "name": "My Workspaces",
+  "version": "1.0.0",
+  "author": "mentor",
+  "description": "Workspace numbers owned by monitors",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "Workspaces.qml"
+  },
+  "barWidget": {
+    "displayName": "My Workspaces",
+    "description": "Workspace numbers owned by monitors",
+    "category": "Compositor",
+    "allowMultiple": false
+  },
+  "omarchy": {
+    "clonedFrom": "omarchy.workspaces"
+  }
+}

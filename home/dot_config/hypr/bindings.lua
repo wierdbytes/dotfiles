@@ -48,3 +48,7 @@ o.bind("SUPER + code:49", "Focus on next monitor", hl.dsp.focus({ monitor = "+1"
 o.bind("SUPER + SHIFT + code:49", "Focus on previous monitor", hl.dsp.focus({ monitor = "-1" }), only_zmk(true))
 o.bind("SUPER + CTRL + ALT + SHIFT + T", "Toggle Quake console", hl.dsp.workspace.toggle_special("qconsole"))
 o.bind("SUPER + SHIFT + section", "Move window to Quake console", hl.dsp.window.move({ workspace = "special:qconsole", follow = false }), only_zmk(false))
+
+-- Workspace numbers owned by monitors (laptop 1-3, Xiaomi 4-0), i3 style,
+-- instead of Omarchy's per-monitor 1-10. See hypr/workspaces.lua.
+require("hypr.workspaces")
