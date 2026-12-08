@@ -49,6 +49,31 @@ o.bind("SUPER + SHIFT + code:49", "Focus on previous monitor", hl.dsp.focus({ mo
 o.bind("SUPER + CTRL + ALT + SHIFT + T", "Toggle Quake console", hl.dsp.workspace.toggle_special("qconsole"))
 o.bind("SUPER + SHIFT + section", "Move window to Quake console", hl.dsp.window.move({ workspace = "special:qconsole", follow = false }), only_zmk(false))
 
+-- On a scrolling workspace, Super + Shift + Left/Right walks the window through
+-- the columns, niri style, instead of swapping it. Alone in its column, it joins
+-- the neighbouring column at the bottom; sharing a column, it leaves for a column
+-- of its own on that side. Each press alternates: into the column, then past it.
+-- Other layouts and floating windows keep Omarchy's swap.
+function o.column_move(direction)
+  local message = direction == "l" and "consume_or_expel prev" or "consume_or_expel next"
+
+  local function move()
+    local window = hl.get_active_window()
+    local workspace = window and window.workspace
+    if workspace and workspace.tiled_layout == "scrolling" and not window.floating then
+      hl.dispatch(hl.dsp.layout(message))
+    else
+      hl.dispatch(hl.dsp.window.swap({ direction = direction }))
+    end
+  end
+
+  o.bind_expressions[move] = "o.column_move(" .. string.format("%q", direction) .. ")"
+  return move
+end
+
+o.rebind("SUPER + SHIFT + LEFT", "Move window to the left column", o.column_move("l"))
+o.rebind("SUPER + SHIFT + RIGHT", "Move window to the right column", o.column_move("r"))
+
 -- Workspace numbers owned by monitors (laptop 1-3, Xiaomi 4-0), i3 style,
 -- instead of Omarchy's per-monitor 1-10. See hypr/workspaces.lua.
 require("hypr.workspaces")
