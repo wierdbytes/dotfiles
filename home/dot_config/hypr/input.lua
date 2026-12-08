@@ -75,7 +75,9 @@ hl.config({
   input = {
     kb_options = "grp:caps_toggle",
     -- macOS-style (natural) touchpad scrolling.
-    touchpad = { natural_scroll = true, scroll_factor = 0.10 },
+    -- macOS-style clicking: no tap-to-click, only a real press clicks.
+    -- Right click = press with two fingers (clickfinger_behavior, Omarchy default).
+    touchpad = { natural_scroll = true, scroll_factor = 0.10, tap_to_click = false },
     -- Hovering doesn't focus a window; clicking does. Scrolling still goes
     -- to the window under the cursor.
     follow_mouse = 2,
@@ -98,4 +100,4 @@ hl.gesture({ fingers = 4, direction = "horizontal", action = "workspace", scale 
 hl.config({ gestures = { scrolling = { move_snap_to_grid = false, move_snap_cursor = false } } })
 
 -- Keep the cursor where it is when focus moves to another window by keyboard.
-hl.config({ cursor = { no_warps = true } })
+hl.config({ cursor = { no_warps = false } })

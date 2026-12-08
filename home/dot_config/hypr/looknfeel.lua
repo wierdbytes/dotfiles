@@ -54,6 +54,14 @@
 --   },
 -- })
 
+-- Scrolling layout: a new window opens as its own column at 80% of the screen
+-- width.
+hl.config({
+  scrolling = {
+    column_width = 0.8,
+  },
+})
+
 -- Animate between workspaces (Omarchy turns this off), so a four-finger swipe
 -- finishes smoothly. "slidefade 20%" moves workspaces only a fifth of the
 -- screen while cross-fading, so scrolling-layout columns hidden past the
