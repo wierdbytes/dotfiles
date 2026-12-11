@@ -94,6 +94,58 @@ hl.config({
   },
 })
 
+-- macOS-style scroll acceleration on the trackpads. libinput scrolls a
+-- touchpad by finger travel alone, so a fast flick goes no further than a slow
+-- drag of the same length. Its custom acceleration profile can put a speed
+-- curve on scrolling, but it replaces the pointer's adaptive curve as well, so
+-- that curve is rebuilt here from libinput's formula (filter-touchpad.c) to
+-- keep the pointer as it was at sensitivity -0.1, which the custom profile
+-- ignores. Scrolling up to `knee` finger speed (mm/s) stays as before, then
+-- speeds up smoothly to `max` times further at `full` mm/s and above.
+local scroll_accel = { knee = 60, full = 600, max = 5 }
+
+-- `res` is the trackpad's x resolution in units/mm (EVIOCGABS, needs root).
+local function touchpad_accel(res, sensitivity)
+  local mm = 1000 / res -- device units per ms -> mm/s
+  local norm = 1000 / 25.4 / res -- device units -> libinput's 1000 dpi units
+  local slowdown = 0.2968 -- libinput's TP_MAGIC_SLOWDOWN
+
+  -- libinput takes at most 64 points. The last two lie past the curve's end,
+  -- so its straight-line extrapolation keeps the final factor.
+  local function points(top, f)
+    local step = top / mm / 62
+    local out = { string.format("%.5f", step) }
+    for i = 0, 63 do
+      out[#out + 1] = string.format("%.5f", f(i * step))
+    end
+    return table.concat(out, " ")
+  end
+
+  local speed = (sensitivity + 1) ^ 2.38 * 0.95 + 0.05
+  local function pointer(v)
+    if v < 7 then return math.min(0.9, 0.1 * v + 0.3) end
+    if v < 130 then return 0.9 end
+    v = math.min(v, 520)
+    return 0.0025 * (v / 130) * (v - 130) + 0.9
+  end
+
+  local function boost(v)
+    local t = (v - scroll_accel.knee) / (scroll_accel.full - scroll_accel.knee)
+    t = math.max(0, math.min(1, t))
+    return 1 + (scroll_accel.max - 1) * t * t * (3 - 2 * t)
+  end
+
+  return {
+    accel_profile = "custom " .. points(520, function(v) return v * pointer(v * mm) * speed * slowdown * norm end),
+    scroll_points = points(scroll_accel.full, function(v) return v * 0.9 * slowdown * norm * boost(v * mm) end),
+  }
+end
+
+for name, res in pairs({ ["apple-spi-trackpad"] = 93, ["apple-inc.-magic-trackpad"] = 47 }) do
+  local curves = touchpad_accel(res, -0.1)
+  hl.device({ name = name, accel_profile = curves.accel_profile, scroll_points = curves.scroll_points })
+end
+
 -- The WierdLily58 (ZMK): ` and ~ left of A, right Alt is plain Alt (for its
 -- Hyper), and in Russian з and х sit one key to the left.
 hl.device({
