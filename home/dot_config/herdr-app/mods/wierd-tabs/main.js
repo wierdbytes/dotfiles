@@ -2,12 +2,9 @@ import { View, div, svg, image } from "gpui-kit";
 import { h_flex } from "gpui-base";
 import { spaces, panes, run, openOverlay, theme, window, shared, layout, settings, nextCommand } from "herdr";
 
-// The side panel's views: the shipped Files and Changes (as the welcome enabled
-// them), then always Memory (the `memory` block, showing mods/wierd-memory: what the
-// wierd-memory server remembers for pi, with review).
-const OWN = ["memory"];
-const PANELS = { files: ["Files", "mods/files/file.svg"], changes: ["Changes", "mods/changes/changes.svg"], memory: ["Memory", "mods/wierd-memory/memory.svg"] };
-const enabledPanels = () => [...(shared("workspace.panels") ?? ["files", "changes"]).filter((id) => !OWN.includes(id)), ...OWN];
+// The side panel's views: the shipped Files and Changes (as the welcome enabled them).
+const PANELS = { files: ["Files", "mods/files/file.svg"], changes: ["Changes", "mods/changes/changes.svg"] };
+const enabledPanels = () => shared("workspace.panels") ?? ["files", "changes"];
 
 function find(node, id) {
   if (node?.id === id) return node;
@@ -22,7 +19,7 @@ export default class Tabs extends View {
   init(_props, cx) {
     this.pressed = null;
     this.panels = JSON.parse(localStorage.getItem("panels") ?? "{}");
-    // keys.json: "wierd-tabs.memory" (or .files, .changes) opens that view of
+    // keys.json: "wierd-tabs.files" (or .changes) opens that view of
     // the side panel, or closes the panel when it already shows it.
     cx.spawn(async () => {
       for (;;) {

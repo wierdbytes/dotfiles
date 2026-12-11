@@ -60,8 +60,7 @@
   },
   "layout:wierd-layout": {
     "cmd-]": "wierd-agents.next",
-    "cmd-[": "wierd-agents.prev",
-    "cmd-shift-m": "wierd-tabs.memory"
+    "cmd-[": "wierd-agents.prev"
   },
   "terminal": {
     "cmd-f": "terminal.search",
@@ -77,7 +76,6 @@
   },
   "layout:wierdr": {
     "cmd-]": "wierdr-sidebar.next",
-    "cmd-[": "wierdr-sidebar.prev",
-    "cmd-shift-m": "wierd-tabs.memory"
+    "cmd-[": "wierdr-sidebar.prev"
   }
 }
