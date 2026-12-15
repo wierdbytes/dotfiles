@@ -7,7 +7,7 @@
 
 # If you come from bash you might have to change your $PATH.
 # export PATH=$HOME/bin:/usr/local/bin:$PATH
-#export PATH=$HOME/.local/bin:$PATH
+export PATH="$PATH:$HOME/.local/bin"
 export PATH=$HOME/.rubies/ruby-3.2.2/lib/ruby/3.2.0:$PATH
 export PATH=$HOME/.rubies/ruby-3.2.2/bin:$PATH
 export PATH=/opt/homebrew/bin:$PATH
