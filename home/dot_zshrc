@@ -260,6 +260,12 @@ export FZF_DEFAULT_OPTS='
 
 export BAT_THEME="Dracula"
 
+# ---- pi ----
+
+# 1-hour Anthropic prompt cache instead of 5 minutes. On the Claude
+# subscription a 1h cache write costs the same share of the limits as a 5m one.
+export PI_CACHE_RETENTION=long
+
 # ---- history tweaks ----
 
 export HISTFILE="$HOME/.zsh_history"
