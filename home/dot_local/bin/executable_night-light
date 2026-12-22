@@ -1,0 +1,199 @@
+#!/usr/bin/env python3
+"""Night Shift for Hyprland: warm the screen from sunset to sunrise.
+
+Works like "Sunset to Sunrise" on macOS: the colour fades in at sunset and out
+at sunrise, and a manual change (the Omarchy Nightlight toggle) is left alone
+until the next sunset or sunrise. hyprsunset does the tinting; its own
+schedule only knows fixed times.
+
+Sunset is computed offline for the location in `omarchy weather location` when
+that has coordinates, otherwise for the main city of the system timezone. IP
+geolocation is not used: behind a VPN it is wrong.
+
+  night-light            run the schedule (night-light.service)
+  night-light --status   show the location, the current phase and temperature
+"""
+
+import json
+import math
+import os
+import re
+import subprocess
+import sys
+import time
+
+# The temperatures of omarchy-toggle-nightlight, so the toggle and the bar
+# indicator agree with the schedule.
+NIGHT = 4000
+DAY = 6500
+
+FADE = 15 * 60  # seconds from one temperature to the other
+STEP = 100  # hyprsunset rounds down to this many kelvin
+
+WEATHER = os.path.expanduser("~/.local/state/omarchy/settings/weather.json")
+
+
+def location():
+    """Latitude, longitude and where they came from."""
+    try:
+        with open(WEATHER) as f:
+            place = json.load(f)
+        return float(place["latitude"]), float(place["longitude"]), place.get("name", "weather location")
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+
+    zone = os.readlink("/etc/localtime").partition("zoneinfo/")[2]
+    with open("/usr/share/zoneinfo/zone.tab") as f:
+        for line in f:
+            fields = line.rstrip("\n").split("\t")
+            if not line.startswith("#") and fields[2] == zone:
+                # ISO 6709: +DDMM[SS]+DDDMM[SS]
+                lat, lon = re.fullmatch(r"([+-]\d{4}(?:\d\d)?)([+-]\d{5}(?:\d\d)?)", fields[1]).groups()
+                return degrees(lat, 2), degrees(lon, 3), f"timezone {zone}"
+    sys.exit(f"no coordinates for timezone {zone!r}, set them: omarchy weather location --set <name> <lat,lon>")
+
+
+def degrees(text, width):
+    digits = text[1:]
+    value = int(digits[:width]) + int(digits[width : width + 2]) / 60 + int(digits[width + 2 :] or 0) / 3600
+    return -value if text[0] == "-" else value
+
+
+def sun(day, lat, lon):
+    """Sunrise and sunset (unix time) of a day counted from 2000-01-01.
+
+    https://en.wikipedia.org/wiki/Sunrise_equation, good to a minute or two.
+    """
+    sin = lambda x: math.sin(math.radians(x))
+    cos = lambda x: math.cos(math.radians(x))
+
+    noon = day + 0.0009 - lon / 360
+    anomaly = (357.5291 + 0.98560028 * noon) % 360
+    center = 1.9148 * sin(anomaly) + 0.02 * sin(2 * anomaly) + 0.0003 * sin(3 * anomaly)
+    ecliptic = (anomaly + center + 180 + 102.9372) % 360
+    transit = noon + 0.0053 * sin(anomaly) - 0.0069 * sin(2 * ecliptic)
+    sin_decl = sin(ecliptic) * sin(23.4397)
+    cos_hour = (sin(-0.833) - sin(lat) * sin_decl) / (cos(lat) * math.sqrt(1 - sin_decl**2))
+    # Clamped for polar day and night, where the sun does not set or rise.
+    half_day = math.degrees(math.acos(max(-1, min(1, cos_hour)))) / 360
+
+    unix = lambda days: (days + 10957.5) * 86400
+    return unix(transit - half_day), unix(transit + half_day)
+
+
+def phase(now, lat, lon):
+    """The current phase, "day" or "night", with its start and end."""
+    today = round(now / 86400 - 10957.5)
+    events = []
+    for day in range(today - 2, today + 3):
+        sunrise, sunset = sun(day, lat, lon)
+        events += [("day", sunrise), ("night", sunset)]
+    i = max(i for i, (_, at) in enumerate(events) if at <= now)
+    return events[i][0], events[i][1], events[i + 1][1]
+
+
+def run(*command):
+    result = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True)
+    return result.stdout.strip() if result.returncode == 0 else ""
+
+
+class Screen:
+    """The running hyprsunset."""
+
+    def pid(self):
+        return run("pgrep", "-n", "-u", str(os.getuid()), "-x", "hyprsunset")
+
+    def start(self):
+        run("systemctl", "--user", "start", "hyprsunset.service")
+        for _ in range(25):
+            if self.read() is not None:
+                return
+            time.sleep(0.2)
+
+    def read(self):
+        out = run("hyprctl", "hyprsunset", "temperature")
+        return int(out) if out.isdecimal() else None
+
+    def write(self, kelvin):
+        for _ in range(10):
+            run("hyprctl", "hyprsunset", "temperature", str(kelvin))
+            if self.read() == kelvin:
+                break
+            time.sleep(0.2)
+        # Even 6500K tints the screen a little.
+        if kelvin == DAY:
+            run("hyprctl", "hyprsunset", "identity")
+        try:
+            run("omarchy-shell", "-q", "nightlight", "refresh")
+        except FileNotFoundError:
+            pass
+
+
+class Schedule:
+    def __init__(self, screen):
+        self.screen = screen
+        self.pid = None  # the hyprsunset that was last written to
+        self.phase = None  # start of the phase seen on the last tick
+        self.applied = None  # temperature the screen should still have
+        self.manual = False  # changed by hand, wait for the next phase
+
+    def tick(self, now):
+        """Bring the screen up to date, return the seconds until the next tick."""
+        name, start, end = phase(now, *location()[:2])
+
+        if not self.screen.pid():
+            self.screen.start()
+        pid, current = self.screen.pid(), self.screen.read()
+        if not pid or current is None:
+            return 5
+
+        # A restarted hyprsunset is back at its default, not changed by hand.
+        if pid != self.pid:
+            self.pid, self.applied = pid, None
+
+        if start != self.phase:
+            self.phase, self.manual = start, False
+            log(f"{name} until {clock(end)}")
+        elif self.applied is not None and current != self.applied:
+            self.manual, self.applied = True, current
+            log(f"changed by hand to {current}K, leaving it until {clock(end)}")
+
+        progress = min(1, (now - start) / FADE)
+        if not self.manual or self.applied is None:
+            source, target = (DAY, NIGHT) if name == "night" else (NIGHT, DAY)
+            kelvin = round((source + (target - source) * progress) / STEP) * STEP
+            # Already changed by hand before the fade: don't jump back to its start.
+            if progress < 1:
+                kelvin = min(kelvin, current) if name == "night" else max(kelvin, current)
+            if kelvin != self.applied:
+                self.screen.write(kelvin)
+                self.applied = kelvin
+
+        return 10 if progress < 1 else 30
+
+
+def clock(at):
+    return time.strftime("%H:%M", time.localtime(at))
+
+
+def log(message):
+    print(message, flush=True)
+
+
+def status():
+    lat, lon, source = location()
+    name, start, end = phase(time.time(), lat, lon)
+    print(f"location     {lat:.2f}, {lon:.2f} ({source})")
+    print(f"phase        {name}, {clock(start)} - {clock(end)}")
+    print(f"temperature  {Screen().read() or 'hyprsunset is not running'}")
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] == ["--status"]:
+        status()
+    elif sys.argv[1:]:
+        sys.exit(__doc__)
+    else:
+        schedule = Schedule(Screen())
+        while True:
+            time.sleep(schedule.tick(time.time()))

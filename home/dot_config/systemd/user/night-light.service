@@ -1,0 +1,14 @@
+[Unit]
+Description=Warm the screen from sunset to sunrise
+PartOf=graphical-session.target
+After=graphical-session.target
+ConditionEnvironment=WAYLAND_DISPLAY
+
+[Service]
+Type=simple
+ExecStart=%h/.local/bin/night-light
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=graphical-session.target

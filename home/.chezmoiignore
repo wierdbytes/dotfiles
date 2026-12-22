@@ -5,6 +5,7 @@
 .config/xkb
 .config/kanata
 .config/systemd
+.local/bin/night-light
 .chezmoiscripts/linux/**
 {{ end }}
 

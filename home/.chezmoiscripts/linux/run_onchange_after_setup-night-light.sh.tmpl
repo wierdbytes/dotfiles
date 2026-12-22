@@ -1,0 +1,23 @@
+#!/bin/bash
+# Warm the screen from sunset to sunrise: (re)start night-light.service, which
+# starts hyprsunset itself.
+#
+# night-light: {{ include "dot_local/bin/executable_night-light" | sha256sum }}
+# night-light.service: {{ include "dot_config/systemd/user/night-light.service" | sha256sum }}
+# hyprsunset.conf: {{ include "dot_config/hypr/hyprsunset.conf" | sha256sum }}
+set -euo pipefail
+
+command -v hyprsunset >/dev/null || exit 0
+
+echo "[night-light]: setting up the sunset to sunrise schedule ..."
+
+systemctl --user daemon-reload
+systemctl --user enable night-light.service
+systemctl --user stop night-light.service
+
+# hyprsunset reads its config only at start.
+if pkill -u "$USER" -x hyprsunset; then
+  timeout 10 pidwait -u "$USER" -x hyprsunset || true
+fi
+
+systemctl --user start night-light.service
