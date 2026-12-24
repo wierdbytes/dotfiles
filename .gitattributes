@@ -1,0 +1,5 @@
+# Binaries of the OBS setup, see home/dot_config/obs-studio/README.md.
+home/dot_config/obs-studio/**/*.png filter=lfs diff=lfs merge=lfs -text
+home/dot_config/obs-studio/**/*.webm filter=lfs diff=lfs merge=lfs -text
+home/dot_config/obs-studio/**/*.so filter=lfs diff=lfs merge=lfs -text
+home/dot_local/share/obs-studio/**/*.so filter=lfs diff=lfs merge=lfs -text

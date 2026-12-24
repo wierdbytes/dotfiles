@@ -1,11 +1,16 @@
+# Documentation of the configs, not a config.
+.config/obs-studio/README.md
+
 {{ if ne .chezmoi.os "linux" }}
 # Omarchy (Hyprland) configs are Linux-only.
 .config/hypr
 .config/omarchy
 .config/xkb
 .config/kanata
+.config/obs-studio
 .config/systemd
 .local/bin/night-light
+.local/share/obs-studio
 .chezmoiscripts/linux/**
 {{ end }}
 
@@ -13,4 +18,10 @@
 # macOS-only: karabiner (goku), brew packages and app setup.
 .config/karabiner.edn
 .chezmoiscripts/darwin/**
+{{ end }}
+
+{{ if ne .chezmoi.arch "arm64" }}
+# OBS plugins are built for Linux on arm64.
+.config/obs-studio/plugins
+.local/share/obs-studio
 {{ end }}
