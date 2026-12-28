@@ -147,14 +147,17 @@ for name, res in pairs({ ["apple-spi-trackpad"] = 93, ["apple-inc.-magic-trackpa
 end
 
 -- The WierdLily58 (ZMK): ` and ~ left of A, right Alt is plain Alt (for its
--- Hyper), and in Russian з and х sit one key to the left.
-hl.device({
-  name = "wierdlily58-keyboard",
-  kb_rules = "wierd",
-  kb_layout = "wierd,wierd",
-  kb_variant = "us_zmk,ru_zmk",
-  kb_options = "grp:caps_toggle,wierd:fkeys",
-})
+-- Hyper), and in Russian з and х sit one key to the left. It has one name over
+-- Bluetooth and another over USB.
+for _, name in ipairs({ "wierdlily58-keyboard", "zmk-project-wierdlily58-keyboard" }) do
+  hl.device({
+    name = name,
+    kb_rules = "wierd",
+    kb_layout = "wierd,wierd",
+    kb_variant = "us_zmk,ru_zmk",
+    kb_options = "grp:caps_toggle,wierd:fkeys",
+  })
+end
 
 -- Three-finger horizontal swipe smoothly scrolls the strip of columns on
 -- scrolling-layout workspaces. Four-finger horizontal swipe switches

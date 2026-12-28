@@ -34,9 +34,10 @@ o.bind("SUPER + SHIFT + GRAVE", "Focus on previous monitor", hl.dsp.focus({ moni
 -- The WierdLily58's ` key sits left of A and sends KEY_GRAVE (code 49), the
 -- MacBook's § key. Hyprland matches binds against the global keymap, not the
 -- keyboard's own (hypr/input.lua), so for binds that key is § even though it
--- types `. Give it the monitor binds by keycode, on that keyboard only.
+-- types `. Give it the monitor binds by keycode, on that keyboard only (its
+-- Bluetooth and USB names).
 local function only_zmk(inclusive)
-  return { device = { inclusive = inclusive, list = { "wierdlily58-keyboard" } } }
+  return { device = { inclusive = inclusive, list = { "wierdlily58-keyboard", "zmk-project-wierdlily58-keyboard" } } }
 end
 
 -- Omarchy binds the Quake console to SUPER + code:49 as well. Toggle it with
