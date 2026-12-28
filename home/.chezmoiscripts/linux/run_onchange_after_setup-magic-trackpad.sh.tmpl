@@ -1,0 +1,14 @@
+#!/bin/bash
+# Smooth Magic Trackpad over Bluetooth: put the libinput plugin
+# (~/.config/libinput/plugins) where Hyprland loads it from. It takes effect at
+# the next login. To undo: remove the file from /etc and log in again.
+#
+# 50-magic-trackpad.lua: {{ include "dot_config/libinput/plugins/50-magic-trackpad.lua" | sha256sum }}
+set -euo pipefail
+
+src="$HOME/.config/libinput/plugins/50-magic-trackpad.lua"
+dest=/etc/libinput/plugins/50-magic-trackpad.lua
+
+cmp -s "$src" "$dest" && exit 0
+echo "[magic-trackpad]: installing the libinput plugin, log out and in to load it ..."
+sudo install -Dm644 "$src" "$dest"
