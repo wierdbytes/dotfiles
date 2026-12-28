@@ -1,0 +1,10 @@
+#!/bin/bash
+# Hardware video encoding on the M1 MacBook: the patched kernel driver, through
+# DKMS. Does nothing on other machines.
+#
+# install.sh: {{ include "../scripts/apple-ave/install.sh" | sha256sum }}
+# dkms.conf: {{ include "../scripts/apple-ave/dkms.conf" | sha256sum }}
+# 22g74.patch: {{ include "../scripts/apple-ave/22g74.patch" | sha256sum }}
+set -euo pipefail
+
+exec "{{ .chezmoi.workingTree }}/scripts/apple-ave/install.sh"

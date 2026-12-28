@@ -1,0 +1,107 @@
+media: apple: ave: admit the M1 (T8103) macOS 13.5 (22G74) encoder build
+
+The driver part (ave-drv.c, ave-fw.c, ave-layout.c, ave.h) of
+https://github.com/aurora-silicon/linux/pull/5945 by Dmitrii Semenenko
+<116227467+Sedmio@users.noreply.github.com>, merged there on 2026-12-16 as
+7dca031ebca288f326388439c97dbbe5e0f81efe. Paths are relative to
+drivers/media/platform/apple. License: GPL-2.0-only, as the driver.
+
+diff --git a/ave/ave-drv.c b/ave/ave-drv.c
+index a7f1df7..56f08c4 100644
+--- a/ave/ave-drv.c
++++ b/ave/ave-drv.c
+@@ -240,6 +240,38 @@ const struct ave_variant ave_t6022 = {
+ 	.config_shared = true,
+ };
+ 
++/*
++ * The M1 (T8103) with the macOS 13.5 (22G74) stub, as on the MacBook Air
++ * (J313): the bootloader preloads TEXT 0xcc000 and DATA 0x128000 of
++ * AppleAVE2FW 6070.11.1, filling the 64-bit link cell at TEXT 0x423c with
++ * the firmware's alias of DATA (0xf000cc000 on J313, low 32 bits matching
++ * DATA's DART address 0xcc000); with that cell (and any per-boot word at
++ * 0x4224) zeroed the TEXT CRC is a82dae1d. It starts like the M1 Pro's
++ * 6070.11.1 build with M1's physical TEXT code base (checked against the
++ * CPU DART filter), MHz timebase, SVE idle clear at mailbox +0x38, and
++ * reg[3] ("pmgr") mapped as extra0 for pipe clock gating.
++ */
++static const struct ave_fw_build ave_t8103_22g74_builds[] = {
++	{ "22G74", 0xcc000, 0x128000, AVE_FW_TEXT_CRC_T8103_22G74, 0x4224 },
++};
++
++static const struct ave_variant ave_t8103_22g74 = {
++	.regs = &ave_coproc_6070,
++	.builds = ave_t8103_22g74_builds,
++	.build_count = ARRAY_SIZE(ave_t8103_22g74_builds),
++	.boot_device_id = 10,
++	.device_type = 7,
++	.lfs_ref_scale = 1,
++	.boot_arg_value = 0x400,
++	.timebase_multiplier = 1000000,
++	.vcbar_text_phys = true,
++	.text_link_cell = 0x423c,
++	.mbox_idle = 0x38,
++	.restore_data_first = true,
++	.extra0_size = 0x24,
++	.boot_qualified = true,
++};
++
+ /*
+  * The M1 (T8103) with the macOS 27.2 stub, as on the MacBook Air (J313) and
+  * Mac mini (J274): the bootloader preloads TEXT 0x114000 and DATA 0x128000
+@@ -277,6 +309,7 @@ const struct ave_variant ave_t8103 = {
+ 	.mbox_idle = 0x38,
+ 	.restore_data_first = true,
+ 	.boot_qualified = true,
++	.next_build = &ave_t8103_22g74,
+ };
+ 
+ /*
+diff --git a/ave/ave-fw.c b/ave/ave-fw.c
+index 0c35631..adc539c 100644
+--- a/ave/ave-fw.c
++++ b/ave/ave-fw.c
+@@ -62,6 +62,7 @@ static const u32 ave_known_text_crc[] = {
+ 	AVE_FW_TEXT_CRC_T8140_26B123, /* encoder firmware macOS 27.2 26B123 / T8140 */
+ 	AVE_FW_TEXT_CRC_T8152_26B123, /* encoder firmware macOS 27.2 26B123 / T8152 */
+ 	AVE_FW_TEXT_CRC_T8152_26B7124, /* encoder firmware macOS 27.2 26B7124 / T8152 J804 */
++	AVE_FW_TEXT_CRC_T8103_22G74, /* encoder firmware 6070.11.1 / T8103 */
+ 	0x460c7a7c, /* encoder firmware 6070.11.1 / T6000 */
+ 	AVE_FW_TEXT_CRC_T6001_6070, /* encoder firmware 6070.11.1 / T6001 */
+ 	0x25bfd039, /* encoder firmware 6070.11.1 / T8112 */
+diff --git a/ave/ave-layout.c b/ave/ave-layout.c
+index 1c14ec5..c8f99c7 100644
+--- a/ave/ave-layout.c
++++ b/ave/ave-layout.c
+@@ -877,9 +877,11 @@ const struct ave_fw_layout *ave_layout_for_crc(u32 crc)
+ 	    crc == AVE_FW_TEXT_CRC_T6041_25G83 ||
+ 	    crc == AVE_FW_TEXT_CRC_T8132_25G83)
+ 		return &ave_layout_9003_78_0;
+-	if (crc == 0x460c7a7c || crc == AVE_FW_TEXT_CRC_T6001_6070 ||
+-	    crc == 0x25bfd039 || crc == AVE_FW_TEXT_CRC_T6020_6070 ||
+-	    crc == AVE_FW_TEXT_CRC_T6021_6070 || crc == AVE_FW_TEXT_CRC_T6022_6070)
++	if (crc == AVE_FW_TEXT_CRC_T8103_22G74 || crc == 0x460c7a7c ||
++	    crc == AVE_FW_TEXT_CRC_T6001_6070 || crc == 0x25bfd039 ||
++	    crc == AVE_FW_TEXT_CRC_T6020_6070 ||
++	    crc == AVE_FW_TEXT_CRC_T6021_6070 ||
++	    crc == AVE_FW_TEXT_CRC_T6022_6070)
+ 		return &ave_layout_6070_11_1;
+ 	/*
+ 	 * The macOS 27.0 build for the M5 Pro and Max, and the M5's build of the
+diff --git a/ave/ave.h b/ave/ave.h
+index 74d0e97..c9e0cdf 100644
+--- a/ave/ave.h
++++ b/ave/ave.h
+@@ -241,6 +241,12 @@ enum ave_opcode {
+  * 9013.55.1), with the DATA link cell at TEXT 0x423c zeroed.
+  */
+ #define AVE_FW_TEXT_CRC_T8103_26B123 0xb6616340
++/*
++ * The M1 (T8103) build of encoder firmware 6070.11.1, as the macOS 13.5
++ * (22G74) stub preloads it: TEXT 0xcc000, DATA 0x128000, with the DATA link
++ * cell at TEXT 0x423c zeroed.
++ */
++#define AVE_FW_TEXT_CRC_T8103_22G74 0xa82dae1d
+ /*
+  * The M5 build of macOS 27.2 (26B123; 27.2.1 26B131 ships it unchanged),
+  * AppleAVE2FW 9013.55.1: TEXT 0x154000, DATA 0x12c000, as 26A428's.

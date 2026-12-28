@@ -5,7 +5,7 @@ whoever has to reproduce it, most likely an agent. chezmoi does not deploy it.
 
 Target: MacBook Air M1, Omarchy (Arch Linux ARM, kernel `linux-aurora`), OBS from
 the package, not Flatpak. Last known to work with OBS 33.0.3, FFmpeg 9.1 and
-kernel 7.3.0.aurora21, in December 2026.
+kernel 7.3.0.aurora22, in December 2026.
 
 ## Rules
 
@@ -167,35 +167,36 @@ the table above.
 
 ## The encoder driver
 
-Hardware encoding needs the kernel module `apple-ave`. In `linux-aurora`
-7.3.0.aurora21 it does not accept the macOS 13.5 firmware (22G74) of this M1 and
-logs `unexpected firmware segment sizes`. The fix is merged upstream in
-[aurora-silicon/linux#5945](https://github.com/aurora-silicon/linux/pull/5945).
+Hardware encoding needs the kernel module `apple-ave`. Up to at least
+7.3.0.aurora22, the one in `linux-aurora` does not accept the macOS 13.5 firmware
+(22G74) of this M1 and logs `unexpected firmware segment sizes`. The fix,
+[aurora-silicon/linux#5945](https://github.com/aurora-silicon/linux/pull/5945),
+is merged upstream, but not into the 7.3 branch Omarchy builds from.
 
-After a kernel update, first look at `journalctl -k -b | grep apple-ave`: with
-`firmware build 22G74` the new kernel has the fix and nothing has to be done.
-Otherwise build the module for the running kernel. It is an unsigned module that
-replaces the one from the package, so ask before installing it.
+`scripts/apple-ave/install.sh` builds the driver with that fix through DKMS, which
+builds it again after every kernel update. `chezmoi apply` runs it, or run it by
+hand. It does nothing on other machines, asks for the sudo password, and installs
+an unsigned module in place of the one from the package, so ask the person first.
 
 ```bash
-sudo pacman -S --needed linux-aurora-headers clang llvm lld github-cli
-V=$(uname -r | cut -d- -f1,2)   # 7.3.0-21, the tag is aurora-7.3.0-21
-git clone --depth 1 --filter=blob:none --sparse -b "aurora-$V" https://github.com/omacom/linux-aurora
-cd linux-aurora
-git sparse-checkout set drivers/media/platform/apple/ave
-gh pr diff 5945 -R aurora-silicon/linux | git apply \
-  --include='*/ave/ave-drv.c' --include='*/ave/ave-fw.c' \
-  --include='*/ave/ave-layout.c' --include='*/ave/ave.h'
-A=$PWD/drivers/media/platform/apple/ave
-make -C "/lib/modules/$(uname -r)/build" M="$A" LLVM=1 \
-  CONFIG_VIDEO_APPLE_AVE=m CONFIG_VIDEO_APPLE_AVE_KUNIT_TEST=n -j8 modules
-sudo install -Dm644 "$A/apple-ave.ko" "/lib/modules/$(uname -r)/updates/apple-ave.ko"
-sudo depmod
+scripts/apple-ave/install.sh
+journalctl -k -b | grep apple-ave   # firmware build 22G74
 ```
 
-Reboot and check the journal again. To go back, delete the file from `updates`,
-run `sudo depmod` and reboot. Without the module OBS works, but the hardware
-encoders are missing: choose x264 `veryfast`.
+- **The kernel gets the fix, or moves on from 7.3:** DKMS skips the module by itself
+  and the kernel's own driver is used. Then remove ours, as below, and delete
+  `scripts/apple-ave` and its chezmoi script `setup-apple-ave`.
+- **`unexpected firmware segment sizes` again:** DKMS could not build it, most
+  likely because the kernel around the driver has changed. Look at `dkms status`
+  and `/var/lib/dkms/apple-ave-t8103/*/build/make.log`, set `tag` in `install.sh`
+  to the tag of the running kernel
+  ([omacom/linux-aurora](https://github.com/omacom/linux-aurora/tags)) and run it.
+- **Go back to the kernel's driver:** `sudo dkms remove apple-ave-t8103/VERSION --all`
+  with the version from `dkms status`, `sudo rm -r /usr/src/apple-ave-t8103-*`,
+  reboot.
+
+Without the module OBS works, but the hardware encoders are missing: choose x264
+`veryfast`.
 
 ## Save changes
 
