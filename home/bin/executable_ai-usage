@@ -52,7 +52,9 @@ PI_AUTH="${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}/auth.json"
 mkdir -p "$CACHE_ROOT" 2>/dev/null || true
 now() { if [ -n "${USAGE_NOW:-}" ]; then printf '%s\n' "$USAGE_NOW"; else date +%s; fi; }
 file_mtime() {
-  stat -f '%m' "$1" 2>/dev/null || stat -c '%Y' "$1" 2>/dev/null
+  # GNU first: BSD stat rejects -c silently, but GNU `stat -f` prints filesystem
+  # info to stdout before failing, which would corrupt the result.
+  stat -c '%Y' "$1" 2>/dev/null || stat -f '%m' "$1" 2>/dev/null
 }
 file_age() {
   local stamp
@@ -439,8 +441,9 @@ pct_color() { if [ "$1" -gt 80 ]; then printf '%s' "$C_RED"; elif [ "$1" -gt 60 
 make_bar() {
   local pct="$1" color="$2" filled empty full blank
   filled=$((pct * 10 / 100)); empty=$((10 - filled))
-  full=$(printf '%*s' "$filled" '' | tr ' ' '▓')
-  blank=$(printf '%*s' "$empty" '' | tr ' ' '░')
+  # Not tr: GNU tr maps bytes, not characters.
+  full=$(printf '%*s' "$filled" ''); full=${full// /▓}
+  blank=$(printf '%*s' "$empty" ''); blank=${blank// /░}
   printf '%s[%s%s%s%s]%s' "$C_GRAY" "$C_RESET" "$color" "$full" "$C_GRAY$blank" "$C_RESET"
 }
 format_time() {

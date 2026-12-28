@@ -25,7 +25,7 @@ assert_contains "$out" '#[fg=#e0af68]61%' 'Claude 5h uses yellow threshold'
 assert_contains "$out" '#[fg=#f7767e]81%' 'Claude 7d uses red threshold'
 assert_contains "$out" '│' 'all joins both windows'
 assert_jq "$cache/claude-api-response.json" '.provider=="claude" and .five_hour.reset_at==2000000000 and .seven_day.reset_at==2000518400' 'Claude response is normalized'
-mode=$(stat -f '%Lp' "$cache/claude-api-response.json" 2>/dev/null || stat -c '%a' "$cache/claude-api-response.json")
+mode=$(stat -c '%a' "$cache/claude-api-response.json" 2>/dev/null || stat -f '%Lp' "$cache/claude-api-response.json")
 [ "$mode" = 600 ] && ok 'cache mode is 0600' || not_ok 'cache mode is 0600'
 
 # Reversed Codex windows must be selected by duration; percentages are clamped.
@@ -199,6 +199,30 @@ grep -q "Bearer h.$jwt_payload.s" "$stub/curl-config" 2>/dev/null && grep -q 'Ch
 printf '%s' '{"tokens":{"access_token":"not-a-jwt"}}' > "$home/.codex/auth.json"
 out=$(run_stub codex-pi codex "$FIXTURES/codex-full.json" '')
 grep -q 'Bearer codex-pi' "$stub/curl-config" 2>/dev/null && grep -q 'ChatGPT-Account-Id: acct-pi' "$stub/curl-config" && ok 'known expiry beats unknown expiry' || not_ok 'known expiry beats unknown expiry'
+
+# File times are read with either stat: GNU (Linux) or BSD (macOS), whichever runs the tests.
+for flavor in gnu bsd; do
+  bin="$TMP/stat-$flavor"; cache="$TMP/stat-cache-$flavor"; mkdir "$bin" "$cache"
+  if [ "$flavor" = gnu ]; then
+    # GNU -f means "file system": it prints about the file, then fails on the '%m' operand.
+    cat > "$bin/stat" <<'STUB'
+#!/bin/sh
+[ "$1" = -c ] && [ "$2" = %Y ] && { echo 1899999990; exit 0; }
+printf '  File: "%s"\n    ID: 0 Namelen: 255\n' "$3"; exit 1
+STUB
+  else
+    cat > "$bin/stat" <<'STUB'
+#!/bin/sh
+[ "$1" = -f ] && [ "$2" = %m ] && { echo 1899999990; exit 0; }
+echo "stat: illegal option -- ${1#-}" >&2; exit 1
+STUB
+  fi
+  chmod +x "$bin/stat"
+  out=$(PATH="$bin:$PATH" run_usage "$cache" "$FIXTURES/claude.json" claude json 2>/dev/null)
+  assert_jq_text "$out" '.updated_at==1899999990 and .five_hour.utilization==61.8' "json reads the cache time with $flavor stat"
+  out=$(PATH="$bin:$PATH" run_usage "$cache" "$FIXTURES/claude.json" claude age 2>/dev/null)
+  assert_contains "$out" '10s' "age reads the cache time with $flavor stat"
+done
 
 # The tmux plugin path is a thin wrapper around ai-usage.
 cache="$TMP/wrapper2"; mkdir "$cache"
