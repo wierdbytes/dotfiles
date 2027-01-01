@@ -1,0 +1,24 @@
+#!/bin/bash
+# caelestia in the colours of the Omarchy theme, as its scheme "omarchy", and with
+# its wallpaper. Omarchy has just filled in themed/caelestia.txt.tpl and picked the
+# background. caelestia takes the change at once when it runs, and at its next
+# start when it doesn't.
+set -u
+
+CURRENT=$HOME/.local/state/omarchy/current
+COLOURS=$CURRENT/theme/caelestia.txt
+SCHEME=$HOME/.config/caelestia/schemes/omarchy/theme
+CAELESTIA=$(dirname "$(readlink -f "$HOME/.local/bin/caelestia-try")")/../build/prefix/usr/bin/caelestia
+
+[[ -f $COLOURS && -x $CAELESTIA ]] || exit 0
+
+MODE=$(omarchy-theme-color mode)
+[[ $MODE == light ]] || MODE=dark
+
+# Only the theme's own mode, so that caelestia doesn't offer the last theme's.
+mkdir -p "$SCHEME" && rm -f "$SCHEME"/{dark,light}.txt &&
+  cp "$COLOURS" "$SCHEME/$MODE.txt" &&
+  "$CAELESTIA" scheme set -n omarchy -f theme -m "$MODE" >/dev/null
+
+[[ ! -f $CURRENT/background ]] ||
+  "$CAELESTIA" wallpaper set "$(readlink -f "$CURRENT/background")" >/dev/null

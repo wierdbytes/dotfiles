@@ -3,6 +3,7 @@
 
 {{ if ne .chezmoi.os "linux" }}
 # Omarchy (Hyprland) configs are Linux-only.
+.config/caelestia
 .config/hypr
 .config/omarchy
 .config/xkb
@@ -10,6 +11,7 @@
 .config/libinput
 .config/obs-studio
 .config/systemd
+.local/bin/caelestia-try
 .local/bin/night-light
 .local/share/obs-studio
 .chezmoiscripts/linux/**

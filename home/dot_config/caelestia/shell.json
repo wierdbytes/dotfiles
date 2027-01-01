@@ -1,0 +1,139 @@
+{
+  "general": {
+    "apps": {
+      "terminal": [
+        "ghostty"
+      ],
+      "explorer": [
+        "nautilus"
+      ]
+    },
+    "idle": {
+      "timeouts": [
+        {
+          "timeout": 300,
+          "idleAction": "lock",
+          "inhibitWhenAudio": false,
+          "respectInhibitors": true
+        },
+        {
+          "timeout": 600,
+          "idleAction": "dpms off",
+          "returnAction": "dpms on"
+        }
+      ]
+    }
+  },
+  "services": {
+    "clockFormat": "TwentyFourHour",
+    "weatherUnits": "Celsius"
+  },
+  "bar": {
+    "workspaces": {
+      "showUnoccupied": false,
+      "perMonitor": true,
+      "shown": 10,
+      "showWindows": true,
+      "displayType": "text",
+      "label": "",
+      "occupiedLabel": "",
+      "activeLabel": ""
+    },
+    "statusIcons": [
+      {
+        "id": "lockStatus",
+        "enabled": true
+      },
+      {
+        "id": "kbLayout",
+        "enabled": true
+      },
+      {
+        "id": "audio",
+        "enabled": false
+      },
+      {
+        "id": "microphone",
+        "enabled": false
+      },
+      {
+        "id": "network",
+        "enabled": true
+      },
+      {
+        "id": "bluetooth",
+        "enabled": true
+      },
+      {
+        "id": "battery",
+        "enabled": true
+      }
+    ],
+    "entries": [
+      {
+        "id": "logo",
+        "enabled": true
+      },
+      {
+        "id": "workspaces",
+        "enabled": true
+      },
+      {
+        "id": "spacer",
+        "enabled": true
+      },
+      {
+        "id": "activeWindow",
+        "enabled": true
+      },
+      {
+        "id": "spacer",
+        "enabled": true
+      },
+      {
+        "id": "tray",
+        "enabled": true
+      },
+      {
+        "id": "omarchy",
+        "enabled": true
+      },
+      {
+        "id": "clock",
+        "enabled": true
+      },
+      {
+        "id": "power",
+        "enabled": true
+      }
+    ],
+    "tray": {
+      "hiddenIcons": [
+        "superwhisper"
+      ]
+    },
+    "clock": {
+      "showIcon": false
+    },
+    "activeWindow": {
+      "showOnHover": false
+    }
+  },
+  "appearance": {
+    "rounding": {
+      "scale": 0.7
+    }
+  },
+  "border": {
+    "rounding": 18,
+    "smoothing": 14
+  },
+  "utilities": {
+    "toasts": {
+      "kbLayoutChanged": false
+    }
+  },
+  "osd": {
+    "showOnHover": false
+  }
+}
