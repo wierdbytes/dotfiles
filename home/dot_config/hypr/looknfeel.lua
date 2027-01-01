@@ -54,13 +54,24 @@
 --   },
 -- })
 
--- Scrolling layout: a new window opens as its own column at 80% of the screen
--- width.
+-- Scrolling layout, as in niri: a new window opens as its own column at 80% of
+-- the screen width and keeps that width, alone on the workspace or not.
+-- Super + R cycles through explicit_column_widths. Focusing and moving columns
+-- stops at the ends of the strip instead of wrapping around.
 hl.config({
   scrolling = {
     column_width = 0.8,
+    fullscreen_on_one_column = false,
+    explicit_column_widths = "0.333, 0.5, 0.8, 1.0",
+    wrap_focus = false,
+    wrap_swapcol = false,
   },
 })
+
+-- Windows move, resize and scroll on niri's spring: critically damped, so it
+-- never overshoots. The speed is required, but a spring ignores it.
+hl.curve("niri", { type = "spring", mass = 1, stiffness = 800, damping = 56.57 })
+hl.animation({ leaf = "windowsMove", enabled = true, speed = 1, spring = "niri" })
 
 -- Animate between workspaces (Omarchy turns this off), so a four-finger swipe
 -- finishes smoothly. "slidefade 20%" moves workspaces only a fifth of the

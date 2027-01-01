@@ -89,6 +89,9 @@ hl.config({
     -- Hovering doesn't focus a window; clicking does. Scrolling still goes
     -- to the window under the cursor.
     follow_mouse = 2,
+    -- Closing a window returns to the one focused before it, not to whichever
+    -- is nearest.
+    focus_on_close = 2,
     -- Pointer speed for every mouse and touchpad (-1.0 slow .. 1.0 fast).
     sensitivity = -0.1,
   },
@@ -159,18 +162,16 @@ for _, name in ipairs({ "wierdlily58-keyboard", "zmk-project-wierdlily58-keyboar
   })
 end
 
--- Three-finger horizontal swipe smoothly scrolls the strip of columns on
--- scrolling-layout workspaces. Four-finger horizontal swipe switches
--- workspaces (replaces Omarchy's four-finger "move window to workspace").
+-- Three-finger horizontal swipe scrolls the strip of columns on scrolling-layout
+-- workspaces, and a lone window too (hypr/swipe.lua). Four-finger horizontal
+-- swipe switches workspaces (replaces Omarchy's four-finger "move window to
+-- workspace").
 hl.gesture({ fingers = 3, direction = "left", action = "unset" })
 hl.gesture({ fingers = 3, direction = "right", action = "unset" })
 hl.gesture({ fingers = 4, direction = "left", action = "unset" })
 hl.gesture({ fingers = 4, direction = "right", action = "unset" })
-hl.gesture({ fingers = 3, direction = "horizontal", action = "scroll_move", scale = 2 })
+hl.gesture({ fingers = 3, direction = "horizontal", action = require("hypr.swipe").gesture })
 hl.gesture({ fingers = 4, direction = "horizontal", action = "workspace", scale = 1 })
--- Let the strip stop wherever the swipe ends instead of snapping to a column.
--- Don't warp the cursor to the column in the middle on release either.
-hl.config({ gestures = { scrolling = { move_snap_to_grid = false, move_snap_cursor = false } } })
 
 -- Keep the cursor where it is when focus moves to another window by keyboard.
 hl.config({ cursor = { no_warps = false } })

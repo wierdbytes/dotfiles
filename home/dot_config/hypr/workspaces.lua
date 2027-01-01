@@ -11,6 +11,7 @@
 -- numbers each plugged-in monitor owns from STATE_FILE.
 
 local paths = require("default.hypr.paths")
+local columns = require("hypr.scrolling")
 
 -- Monitors by connector or by "desc:" + the start of their description
 -- (hyprctl monitors). The first number of each is where the monitor starts.
@@ -216,12 +217,22 @@ function M.move_to_monitor(direction)
   return move
 end
 
+-- Move the focused window to a workspace. Its column stays as wide as it was.
+function M.move_window(id, follow)
+  local function move()
+    columns.keep_width(hl.dsp.window.move({ workspace = tostring(id), follow = follow }))
+  end
+
+  o.bind_expressions[move] = string.format("o.owned_workspaces.move_window(%d, %s)", id, tostring(follow))
+  return move
+end
+
 for workspace = 1, 10 do
   local key = "code:" .. tostring(workspace + 9)
   local id = tostring(workspace)
   o.rebind("SUPER + " .. key, "Switch to workspace " .. workspace, hl.dsp.focus({ workspace = id }))
-  o.rebind("SUPER + SHIFT + " .. key, "Move window to workspace " .. workspace, hl.dsp.window.move({ workspace = id, follow = true }))
-  o.rebind("SUPER + SHIFT + ALT + " .. key, "Move window silently to workspace " .. workspace, hl.dsp.window.move({ workspace = id, follow = false }))
+  o.rebind("SUPER + SHIFT + " .. key, "Move window to workspace " .. workspace, M.move_window(workspace, true))
+  o.rebind("SUPER + SHIFT + ALT + " .. key, "Move window silently to workspace " .. workspace, M.move_window(workspace, false))
 end
 
 o.rebind("SUPER + SHIFT + ALT + LEFT", "Move workspace to left monitor", M.move_to_monitor("l"))
