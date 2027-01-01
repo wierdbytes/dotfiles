@@ -113,7 +113,9 @@
       ]
     },
     "clock": {
-      "showIcon": false
+      "showIcon": false,
+      "showSeconds": true,
+      "showDate": true
     },
     "activeWindow": {
       "showOnHover": false
@@ -132,6 +134,9 @@
     "toasts": {
       "kbLayoutChanged": false
     }
+  },
+  "dashboard": {
+    "showOnHover": false
   },
   "osd": {
     "showOnHover": false
