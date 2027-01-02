@@ -72,7 +72,7 @@
     "entries": [
       {
         "id": "logo",
-        "enabled": true
+        "enabled": false
       },
       {
         "id": "workspaces",
