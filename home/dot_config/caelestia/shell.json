@@ -136,7 +136,8 @@
     }
   },
   "dashboard": {
-    "showOnHover": false
+    "showOnHover": false,
+    "showClockSeconds": true
   },
   "osd": {
     "showOnHover": false
