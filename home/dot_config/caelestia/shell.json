@@ -124,6 +124,11 @@
   "appearance": {
     "rounding": {
       "scale": 0.7
+    },
+    "anim": {
+      "durations": {
+        "scale": 0.67
+      }
     }
   },
   "border": {
